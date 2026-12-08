@@ -1,0 +1,26 @@
+{
+  "name": "seatlock",
+  "version": "1.0.0",
+  "private": true,
+  "description": "High-Concurrency Event Ticketing & Distributed Seat-Locking Engine",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "infra:up": "docker compose up -d",
+    "infra:down": "docker compose down",
+    "build:shared": "npm run build --workspace=@seatlock/shared",
+    "db:push": "npm run db:push --workspace=@seatlock/api",
+    "db:seed": "npm run db:seed --workspace=@seatlock/api",
+    "dev:api": "npm run dev --workspace=@seatlock/api",
+    "dev:web": "npm run dev --workspace=@seatlock/web",
+    "typecheck": "npm run build:shared && npm run typecheck --workspace=@seatlock/api && npm run typecheck --workspace=@seatlock/web",
+    "build": "npm run build:shared && npm run build --workspace=@seatlock/api && npm run build --workspace=@seatlock/web",
+    "test": "npm run build:shared && npm run test --workspace=@seatlock/api",
+    "bench": "node loadtests/concurrency-bench.mjs"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}
