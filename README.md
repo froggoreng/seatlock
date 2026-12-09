@@ -1,5 +1,6 @@
 # SeatLock — High-Concurrency Event Ticketing & Distributed Seat-Locking Engine
 
+[![SeatLock CI](https://github.com/froggoreng/seatlock/actions/workflows/ci.yml/badge.svg)](https://github.com/froggoreng/seatlock/actions/workflows/ci.yml)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.7-3178C6?logo=typescript&logoColor=white)
 ![Next.js](https://img.shields.io/badge/Next.js-15-000000?logo=next.js&logoColor=white)
 ![Fastify](https://img.shields.io/badge/Fastify-5-000000?logo=fastify&logoColor=white)

@@ -15,7 +15,7 @@ Deploy the entire SeatLock monorepo publicly in ~5 minutes using free tiers so r
 Create a new public repository named `seatlock` on GitHub, then push from your local folder:
 
 ```bash
-git remote add origin https://github.com/<your-username>/seatlock.git
+git remote add origin https://github.com/froggoreng/seatlock.git
 git branch -M main
 git push -u origin main
 ```
