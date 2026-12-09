@@ -8,6 +8,7 @@
     "apps/*"
   ],
   "scripts": {
+    "postinstall": "npm run build --workspace=@seatlock/shared",
     "infra:up": "docker compose up -d",
     "infra:down": "docker compose down",
     "build:shared": "npm run build --workspace=@seatlock/shared",

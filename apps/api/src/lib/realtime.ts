@@ -12,26 +12,43 @@ export async function initRealtimeBus(): Promise<void> {
   if (initialized) return;
   initialized = true;
 
-  await redisSub.subscribe(CHANNEL);
-  redisSub.on("message", (channel, raw) => {
-    if (channel !== CHANNEL) return;
-    try {
-      const parsed = JSON.parse(raw) as SeatRealtimeMessage;
-      const subscribers = listenersByEvent.get(parsed.eventId);
-      if (!subscribers) return;
-      for (const listener of subscribers) {
-        listener(parsed);
+  try {
+    await redisSub.subscribe(CHANNEL);
+    redisSub.on("message", (channel, raw) => {
+      if (channel !== CHANNEL) return;
+      try {
+        const parsed = JSON.parse(raw) as SeatRealtimeMessage;
+        const subscribers = listenersByEvent.get(parsed.eventId);
+        if (!subscribers) return;
+        for (const listener of subscribers) {
+          listener(parsed);
+        }
+      } catch {
+        // Ignore malformed pub/sub payloads
       }
-    } catch {
-      // Ignore malformed pub/sub payloads
-    }
-  });
+    });
+  } catch (err) {
+    initialized = false;
+    console.warn(
+      "Realtime Redis Pub/Sub unavailable:",
+      err instanceof Error ? err.message : err,
+    );
+  }
 }
 
 export async function publishSeatUpdate(
   message: SeatRealtimeMessage,
 ): Promise<void> {
-  await redisPub.publish(CHANNEL, JSON.stringify(message));
+  try {
+    await redisPub.publish(CHANNEL, JSON.stringify(message));
+  } catch {
+    // Fallback to in-process listeners when Pub/Sub is unavailable
+    const subscribers = listenersByEvent.get(message.eventId);
+    if (!subscribers) return;
+    for (const listener of subscribers) {
+      listener(message);
+    }
+  }
 }
 
 export function subscribeEventStream(

@@ -179,8 +179,10 @@ export async function holdSeats(input: HoldSeatsInput) {
       return { hold, seats: updatedSeats };
     });
 
-    // Schedule delayed BullMQ cleanup job & broadcast live update
-    await scheduleHoldExpiry(result.hold.id, ttlMs);
+    // Schedule delayed BullMQ cleanup job (when worker runs) & broadcast live update
+    if (!env.IS_VERCEL) {
+      await scheduleHoldExpiry(result.hold.id, ttlMs);
+    }
     await publishSeatUpdate({
       type: "seat.held",
       eventId: input.eventId,
@@ -282,7 +284,7 @@ export async function releaseHold(params: {
   if (!txResult) return null;
 
   await releaseSeatLocks(txResult.seatIds);
-  if (params.reason === "RELEASED") {
+  if (params.reason === "RELEASED" && !env.IS_VERCEL) {
     await cancelHoldExpiry(txResult.holdId);
   }
 
@@ -642,7 +644,9 @@ export async function processPaymentWebhook(params: {
   });
 
   if (!txOutcome.deduplicated) {
-    await cancelHoldExpiry(txOutcome.holdId);
+    if (!env.IS_VERCEL) {
+      await cancelHoldExpiry(txOutcome.holdId);
+    }
     await releaseSeatLocks(txOutcome.seatIds);
 
     if (txOutcome.broadcastType && txOutcome.seatIds.length > 0) {

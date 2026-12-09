@@ -1,12 +1,14 @@
 import { sql } from "drizzle-orm";
 import { buildApp } from "./app.js";
 import { env } from "./config/env.js";
+import { ensureDatabaseSchema } from "./db/bootstrap.js";
 import { db, events, pool } from "./db/index.js";
 import { runSeed } from "./db/seed.js";
 import { closeRedisConnections } from "./lib/redis.js";
 
 if (env.AUTO_SEED === "true") {
   try {
+    await ensureDatabaseSchema();
     const [row] = await db
       .select({ count: sql<number>`count(*)::int` })
       .from(events);
@@ -16,24 +18,28 @@ if (env.AUTO_SEED === "true") {
     }
   } catch (err) {
     console.warn(
-      "Auto-seed skipped (ensure db:push has been run):",
+      "Auto-bootstrap/seed skipped:",
       err instanceof Error ? err.message : err,
     );
   }
 }
 
-const app = await buildApp({ enableWorker: true });
+// Disable persistent BullMQ polling loop on serverless Vercel Functions;
+// stale holds are still lazily expired inside PostgreSQL transactions & reads.
+const app = await buildApp({ enableWorker: !env.IS_VERCEL });
 
-const shutdown = async () => {
-  app.log.info("Shutting down SeatLock API gracefully...");
-  await app.close();
-  await closeRedisConnections();
-  await pool.end();
-  process.exit(0);
-};
+if (!env.IS_VERCEL) {
+  const shutdown = async () => {
+    app.log.info("Shutting down SeatLock API gracefully...");
+    await app.close();
+    await closeRedisConnections();
+    await pool.end();
+    process.exit(0);
+  };
 
-process.on("SIGINT", shutdown);
-process.on("SIGTERM", shutdown);
+  process.on("SIGINT", shutdown);
+  process.on("SIGTERM", shutdown);
+}
 
 try {
   await app.listen({ port: env.EFFECTIVE_PORT, host: env.API_HOST });
@@ -44,3 +50,5 @@ try {
   app.log.error(err);
   process.exit(1);
 }
+
+export default app;
