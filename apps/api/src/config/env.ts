@@ -39,6 +39,7 @@ export const env = {
     parsed.POSTGRES_URL ??
     "postgresql://seatlock:seatlock_dev_pass@localhost:5435/seatlock",
   REDIS_URL: parsed.REDIS_URL ?? parsed.KV_URL ?? "redis://localhost:6380",
+  HAS_REDIS: Boolean(parsed.REDIS_URL || parsed.KV_URL || !parsed.VERCEL),
   IS_VERCEL: Boolean(parsed.VERCEL),
   EFFECTIVE_PORT: parsed.PORT ?? parsed.API_PORT,
   ALLOWED_ORIGINS: parsed.WEB_ORIGIN.split(",")

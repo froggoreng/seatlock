@@ -76,7 +76,7 @@ export async function buildApp(options?: {
   await app.register(rateLimit, {
     max: 300,
     timeWindow: "1 minute",
-    redis,
+    ...(redis ? { redis } : {}),
   });
 
   await app.register(swagger, {
@@ -100,11 +100,15 @@ export async function buildApp(options?: {
   app.get("/api/health", async (_request, reply) => {
     try {
       await db.execute(sql`select 1`);
-      const pong = await redis.ping();
+      let redisStatus = "not_configured (postgres-lock fallback)";
+      if (redis) {
+        const pong = await redis.ping();
+        redisStatus = pong === "PONG" ? "connected" : pong;
+      }
       return {
         status: "ok",
         postgres: "connected",
-        redis: pong === "PONG" ? "connected" : pong,
+        redis: redisStatus,
         timestamp: new Date().toISOString(),
       };
     } catch (err) {

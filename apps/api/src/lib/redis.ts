@@ -5,23 +5,37 @@ const usesTls = env.REDIS_URL.startsWith("rediss://");
 
 const baseRedisOpts: RedisOptions = {
   ...(usesTls ? { tls: {} } : {}),
+  connectTimeout: 5_000,
+  lazyConnect: env.IS_VERCEL,
 };
 
-export const redis = new Redis(env.REDIS_URL, {
-  ...baseRedisOpts,
-  maxRetriesPerRequest: 3,
-  enableReadyCheck: true,
-});
+export const redis: Redis | null = env.HAS_REDIS
+  ? new Redis(env.REDIS_URL, {
+      ...baseRedisOpts,
+      maxRetriesPerRequest: 3,
+      enableReadyCheck: true,
+    })
+  : null;
 
-export const redisPub = new Redis(env.REDIS_URL, {
-  ...baseRedisOpts,
-  maxRetriesPerRequest: 3,
-});
+export const redisPub: Redis | null = env.HAS_REDIS
+  ? new Redis(env.REDIS_URL, {
+      ...baseRedisOpts,
+      maxRetriesPerRequest: 3,
+    })
+  : null;
 
-export const redisSub = new Redis(env.REDIS_URL, {
-  ...baseRedisOpts,
-  maxRetriesPerRequest: null,
-});
+export const redisSub: Redis | null = env.HAS_REDIS
+  ? new Redis(env.REDIS_URL, {
+      ...baseRedisOpts,
+      maxRetriesPerRequest: null,
+    })
+  : null;
+
+for (const client of [redis, redisPub, redisSub]) {
+  client?.on("error", (err) => {
+    console.warn("Redis client warning:", err.message);
+  });
+}
 
 export function getBullConnectionOptions() {
   const url = new URL(env.REDIS_URL);
@@ -52,6 +66,11 @@ export async function acquireSeatLocks(
   token: string,
   ttlMs: number,
 ): Promise<{ acquired: boolean; conflictedSeatId?: string }> {
+  if (!redis) {
+    // Graceful fallback: Layer 2 PostgreSQL SELECT FOR UPDATE + partial unique index guard concurrency
+    return { acquired: true };
+  }
+
   // Sort deterministically to eliminate multi-seat lock ordering deadlocks
   const sorted = [...new Set(seatIds)].sort();
   const acquiredKeys: string[] = [];
@@ -75,6 +94,7 @@ export async function releaseSeatLocks(
   seatIds: string[],
   token?: string,
 ): Promise<void> {
+  if (!redis) return;
   const unique = [...new Set(seatIds)];
   if (unique.length === 0) return;
 
@@ -90,5 +110,7 @@ export async function releaseSeatLocks(
 }
 
 export async function closeRedisConnections(): Promise<void> {
-  await Promise.allSettled([redis.quit(), redisPub.quit(), redisSub.quit()]);
+  await Promise.allSettled(
+    [redis, redisPub, redisSub].filter(Boolean).map((c) => c!.quit()),
+  );
 }

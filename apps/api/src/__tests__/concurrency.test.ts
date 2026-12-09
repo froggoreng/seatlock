@@ -185,7 +185,7 @@ describe("SeatLock Concurrency, Expiry & Webhook Idempotency", () => {
         heldUntil: null,
       })
       .where(eq(seats.id, targetSeat.id));
-    await redis.del(`seatlock:lock:seat:${targetSeat.id}`);
+    await redis?.del(`seatlock:lock:seat:${targetSeat.id}`);
   });
 
   it("automatically expires a hold via the BullMQ delayed worker and frees the seat", async () => {
