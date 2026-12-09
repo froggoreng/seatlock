@@ -2,6 +2,7 @@
   "name": "seatlock",
   "version": "1.0.0",
   "private": true,
+  "type": "module",
   "description": "High-Concurrency Event Ticketing & Distributed Seat-Locking Engine",
   "workspaces": [
     "packages/*",
