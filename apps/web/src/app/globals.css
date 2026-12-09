@@ -3,6 +3,8 @@
 :root {
   /* Modern Web Guidance: base color-scheme follows system and maps <meta> overrides */
   color-scheme: light dark;
+  --font-inter: "Inter", system-ui, -apple-system, sans-serif;
+  --font-jakarta: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
 
   /* Raw Warm Marketplace Light & Warm Obsidian Dark values */
   --canvas-light: #faf9f6;
