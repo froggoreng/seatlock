@@ -1,6 +1,6 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { sql } from "drizzle-orm";
-import { buildApp } from "./app.js";
+import { buildApp } from "./createApp.js";
 import { env } from "./config/env.js";
 import { ensureDatabaseSchema } from "./db/bootstrap.js";
 import { db, events, pool } from "./db/index.js";

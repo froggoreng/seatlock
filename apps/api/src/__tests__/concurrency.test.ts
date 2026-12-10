@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { buildApp } from "../app.js";
+import { buildApp } from "../createApp.js";
 import { db, events, orderSeats, pool, seats, users } from "../db/index.js";
 import { runSeed } from "../db/seed.js";
 import { closeRedisConnections, redis } from "../lib/redis.js";
