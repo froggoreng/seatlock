@@ -1,5 +1,3 @@
-import path from "node:path";
-import { pathToFileURL } from "node:url";
 import { eq } from "drizzle-orm";
 import { hashPassword } from "../lib/crypto.js";
 import {
@@ -279,11 +277,10 @@ export async function runSeed() {
   return { buyerUser, adminUser };
 }
 
-const isDirectRun = Boolean(
-  process.argv[1] &&
-    pathToFileURL(path.resolve(process.argv[1])).href.toLowerCase() ===
-      import.meta.url.toLowerCase(),
-);
+const isDirectRun =
+  typeof require !== "undefined" &&
+  typeof module !== "undefined" &&
+  require.main === module;
 
 if (isDirectRun) {
   runSeed()
